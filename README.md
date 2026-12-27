@@ -4,7 +4,7 @@ React + Vite + Tailwind site and admin dashboard, with an Express + MongoDB API 
 "Northframe Studio" and its copy are placeholders. Change them in Admin > Site settings.
 
 ## Run it locally
-Needs Node 20.19+ (or 22.12+) and MongoDB (local or Atlas).
+Needs Node 20.19+ (or 22.12+) and MongoDB configured as a replica set. Atlas is replica-set capable; a local standalone `mongod` must be started with `--replSet rs0` and initialized with `rs.initiate()` for transactional upload finalization.
 
 ```bash
 cd server && npm install
@@ -16,7 +16,7 @@ cd ../client && npm install # second terminal
 npm run dev                 # site on :5173, admin on :5173/admin
 ```
 
-Without Cloudinary keys, development uploads are saved in `server/uploads`.
+Cloudinary credentials are required for the signed admin media-upload flow. The old Multer upload endpoints are intentionally no longer exposed.
 
 ## How it is put together, step by step
 1. **Database** (`server/models`): 12 collections with validation, unique slugs, timestamps and indexes.
@@ -33,17 +33,54 @@ cd server && npm test       # needs MongoDB; uses and then DROPS the database ug
 ```
 Never point `TEST_MONGODB_URI` at real data.
 
-## Deploy
-The Express server also serves the built React app, so deploy one service (Render, Railway, Fly.io or a VPS).
+## Deploy on Vercel (frontend and API as separate projects)
 
-1. Create a MongoDB Atlas database and a Cloudinary account.
-2. Set environment variables: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `SITE_URL` and `CLIENT_URL` (your https domain), the three `CLOUDINARY_*` values, and optionally `SMTP_*` and `ADMIN_EMAIL`.
-3. With Docker: deploy the included `Dockerfile`. Without: build command
-   `cd client && npm ci && npm run build && cd ../server && npm ci`, start command `cd server && NODE_ENV=production node server.js`.
-4. Run `npm run seed` once in `server`, then remove `SEED_ADMIN_PASSWORD`.
-5. Add more people with `node scripts/add-user.js email password editor`.
+This project now includes separate Vercel configurations:
+- `client/vercel.json` builds and serves the React SPA.
+- `server/server.js` exports the Express app for Vercel's native Express function detection; it starts a normal listener only for local development.
 
-HTTPS is required, because the login cookie is Secure in production.
+Use custom domains on the same parent domain (for example, `www.example.com` and `api.example.com`). This keeps the authentication cookie same-site while allowing separate Vercel projects. The API uses credentialed CORS and an HttpOnly cookie; do not rely on unrelated default `*.vercel.app` domains for production cookie authentication.
+
+### 1. MongoDB Atlas
+
+Create a MongoDB Atlas database using a replica-set-capable deployment. **MongoDB transactions require a replica set**; standalone MongoDB will not support atomic upload-ticket consumption and video creation. Add the Vercel API's outbound connectivity as required by your Atlas network access policy and use a least-privilege database user.
+
+### 2. Cloudinary
+
+Create a Cloudinary account and configure the cloud name, API key, and API secret as server-only environment variables. The API secret must never be added to a `VITE_*` variable.
+
+### 3. Deploy the API project
+
+Create a Vercel project with Root Directory `server`. Add these environment variables for Production (and Preview only if you use separate test services):
+
+- `NODE_ENV=production`
+- `MONGODB_URI`
+- `JWT_SECRET` (at least 32 random characters; use a unique value)
+- `CLIENT_URL` (the exact frontend origin, e.g. `https://www.example.com`)
+- `SITE_URL` (the canonical public website URL)
+- `COOKIE_SAME_SITE=strict` (recommended with same-parent custom domains)
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+- `MAX_VIDEO_MB` (optional; defaults to 100)
+- `MAX_IMAGE_MB` (optional; defaults to 10)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `ADMIN_EMAIL` (only if inquiry email notifications are configured)
+
+Deploy the API and assign `api.example.com`. The Express function reuses a warm MongoDB connection. Upload bytes go directly from the browser to Cloudinary; the Vercel function only signs and verifies uploads.
+
+### 4. Deploy the frontend project
+
+Create a second Vercel project with Root Directory `client`. Set:
+
+- `VITE_API_URL=https://api.example.com/api/v1`
+
+Build command: `npm run build`; output directory: `dist`. Assign `www.example.com` (or your chosen frontend custom domain). Configure the API project's `CLIENT_URL` to this exact origin.
+
+### 5. Initialize the application
+
+Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` temporarily on a trusted local environment, run `npm run seed` from `server`, then remove those variables. Do not seed automatically during serverless cold starts. Change the initial password after first login.
+
+For local development, run the API from `server` and the Vite app from `client`. The Vite dev server proxies `/api` to `http://localhost:5000`.
 
 ## Backup and recovery
 - Database: schedule `server/scripts/backup.sh` daily, store the archives off the server, and test a restore now and then. Atlas paid tiers also offer managed backups.
@@ -59,7 +96,7 @@ HTTPS is required, because the login cookie is Secure in production.
 ## Known limits
 - SEO uses meta and heading injection, not full server-side rendering. For heavy blog traffic, consider Next.js or a prerender service.
 - The project page is the video case-study page. There is no separate URL per video.
-- Replaced or deleted **images** stay in Cloudinary. Videos are removed.
+- Replaced or deleted images referenced by content may remain in Cloudinary; clean up unreferenced assets periodically.
 - Draft content is hidden by the API, but a media URL is viewable by anyone who has it.
-- Videos pass through your server, so host upload limits and your Cloudinary plan's file-size limit both apply.
+- New image and video uploads are signed by the API and uploaded directly to Cloudinary. The API verifies Cloudinary metadata and enforces configured size/format limits before saving references.
 - The newsletter stores addresses and exports CSV. It does not send mail or handle unsubscribes.

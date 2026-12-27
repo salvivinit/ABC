@@ -90,6 +90,14 @@ const subscriber = new Schema({ email: { ...req(), unique: true, lowercase: true
 const activity = new Schema({ admin: ref('Admin'), adminName: String, action: String, entity: String, label: String }, opts);
 activity.index({ createdAt: -1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 });
 
+const consumedUploadTicket = new Schema({
+  jti: { type: String, required: true, unique: true },
+  admin: { ...ref('Admin'), required: true },
+  publicId: { type: String, required: true },
+  expiresAt: { type: Date, required: true },
+});
+consumedUploadTicket.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
 export const Admin = model('Admin', admin);
 export const Category = model('Category', category);
 export const Portfolio = model('Portfolio', portfolio);
@@ -102,3 +110,4 @@ export const Inquiry = model('Inquiry', inquiry);
 export const SiteSettings = model('SiteSettings', siteSettings);
 export const Subscriber = model('Subscriber', subscriber);
 export const ActivityLog = model('ActivityLog', activity);
+export const ConsumedUploadTicket = model('ConsumedUploadTicket', consumedUploadTicket, 'consumed_upload_tickets');

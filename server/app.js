@@ -3,11 +3,12 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
+import { connectDB } from './config/db.js';
 import routes from './routes/index.js';
 import { csrf } from './middleware/auth.js';
 import { errorHandler, notFound, sanitize } from './middleware/common.js';
@@ -22,6 +23,7 @@ app.use(helmet({
   contentSecurityPolicy: { directives: {
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
     'media-src': ["'self'", 'blob:', 'https://res.cloudinary.com'],
+    'connect-src': ["'self'", 'https://api.cloudinary.com'],
     'frame-src': ['https://www.google.com'],
     'upgrade-insecure-requests': env.prod ? [] : null,
   } },
@@ -33,9 +35,22 @@ app.use(cookieParser());
 app.use(sanitize);
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', index: false }));
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+let dbConnection;
+app.use(async (req, res, next) => {
+  try {
+    dbConnection ||= connectDB().catch((error) => {
+      dbConnection = undefined;
+      throw error;
+    });
+    await dbConnection;
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 app.get('/robots.txt', robots);
 app.get('/sitemap.xml', sitemap);
-app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/v1', rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: 'draft-7', legacyHeaders: false }), csrf, routes);
 app.use('/api', notFound);
 

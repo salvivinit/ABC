@@ -6,9 +6,10 @@ for (const k of ['CLOUDINARY_CLOUD_NAME', 'SMTP_HOST']) process.env[k] = '';
 const { default: assert } = await import('node:assert/strict');
 const { default: mongoose } = await import('mongoose');
 const { default: bcrypt } = await import('bcrypt');
+const { default: jwt } = await import('jsonwebtoken');
 const { default: app } = await import('../app.js');
 const { connectDB } = await import('../config/db.js');
-const { Admin } = await import('../models/index.js');
+const { Admin, Portfolio, Video } = await import('../models/index.js');
 
 await connectDB();
 await mongoose.connection.dropDatabase();
@@ -74,18 +75,35 @@ try {
   await call('POST', '/blogs', { title: 'Future', excerpt: 'e', status: 'published', publishedAt: '2999-01-01' });
   check('scheduled post is hidden', (await call('GET', '/blogs/future', null, { auth: false })).status === 404);
 
-  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(64)]);
-  const form = file(mp4, 'video/mp4', 'a.mp4'); form.append('title', 'Cut one'); form.append('project', id);
-  r = await call('POST', '/videos/upload', form);
-  check('video upload', r.status === 201 && r.data.uploadStatus === 'ready', r.data);
-  const vid = r.data._id;
+  check('legacy Multer video upload is disabled', (await call('POST', '/videos/upload', file('x', 'video/mp4', 'a.mp4'))).status === 404);
+  check('legacy Multer image upload is disabled', (await call('POST', '/uploads/image', file('x', 'image/png', 'a.png'))).status === 404);
+  check('upload signature requires authentication', (await call('POST', '/uploads/signature', { resourceType: 'video' }, { auth: false })).status === 401);
+  check('invalid upload resource type is rejected', (await call('POST', '/uploads/signature', { resourceType: 'other' })).status === 422);
+  check('signature generation fails closed without Cloudinary', (await call('POST', '/uploads/signature', { resourceType: 'video' })).status === 503);
+  check('invalid upload JWT is rejected', (await call('POST', '/uploads/finalize/image', { uploadToken: 'not-a-token' })).status === 401);
+  const adminId = (await call('GET', '/auth/me')).data.id;
+  const expiredTicket = jwt.sign({
+    purpose: 'cloudinary-upload', resourceType: 'image',
+    publicId: 'ugc-agency/123e4567-e89b-12d3-a456-426614174000',
+    jti: 'expired-ticket', sub: adminId,
+  }, process.env.JWT_SECRET, { expiresIn: -1 });
+  check('expired upload ticket is rejected',
+    (await call('POST', '/uploads/finalize/image', { uploadToken: expiredTicket })).status === 401);
+  const foreignTicket = jwt.sign({
+    purpose: 'cloudinary-upload', resourceType: 'image',
+    publicId: 'ugc-agency/123e4567-e89b-12d3-a456-426614174000',
+    jti: 'test-ticket', sub: '000000000000000000000000',
+  }, process.env.JWT_SECRET, { expiresIn: '15m' });
+  check('upload ticket bound to another admin is rejected',
+    (await call('POST', '/uploads/finalize/image', { uploadToken: foreignTicket })).status === 401);
+
+  const video = await Video.create({ title: 'Cut one', url: 'https://res.cloudinary.com/example/video/upload/a.mp4',
+    publicId: 'test-video', resourceType: 'video', format: 'mp4', uploadStatus: 'ready', project: id });
+  await Portfolio.updateOne({ _id: id }, { $addToSet: { videos: video._id } });
+  const vid = video._id;
   check('video is linked to project', (await call('GET', '/portfolio/launch-film')).data.videos.length === 1);
   check('view is counted', (await call('POST', `/videos/${vid}/view`, null, { auth: false })).status === 204);
-  check('video replace', (await call('POST', `/videos/${vid}/file`, file(mp4, 'video/mp4', 'b.mp4'))).status === 200);
   check('video metadata update', (await call('PUT', `/videos/${vid}`, { title: 'Cut 2', tags: ['a'] })).data.title === 'Cut 2');
-  check('wrong type is rejected', (await call('POST', '/videos/upload', file('x', 'text/plain', 'a.txt'))).status === 415);
-  const bad = file('<script>', 'image/png', 'a.png');
-  check('forged image is rejected', (await call('POST', '/uploads/image', bad)).status === 415);
   check('video delete', (await call('DELETE', `/videos/${vid}`)).status === 200);
   check('video is unlinked', (await call('GET', '/portfolio/launch-film')).data.videos.length === 0);
 

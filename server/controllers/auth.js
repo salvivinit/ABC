@@ -5,7 +5,7 @@ import { Admin } from '../models/index.js';
 import { ApiError } from '../utils/http.js';
 import { log } from '../services/activity.js';
 
-const cookie = { httpOnly: true, secure: env.prod, sameSite: 'strict', path: '/' };
+const cookie = { httpOnly: true, secure: env.prod, sameSite: env.cookieSameSite, path: '/' };
 const DUMMY = bcrypt.hashSync('timing-equaliser', 12);
 const view = (a) => ({ id: a.id, name: a.name, email: a.email, role: a.role });
 
