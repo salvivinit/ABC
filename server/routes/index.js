@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { param } from 'express-validator';
 import { protect, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/common.js';
