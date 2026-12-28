@@ -35,7 +35,7 @@ export default function Portfolio() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button className={chip(!filters.category)} onClick={() => set('category', '')}>All</button>
-            {categories.data?.items.map((c) => <button key={c._id} className={chip(filters.category === c.slug)} onClick={() => set('category', c.slug)}>{c.name}</button>)}
+            {categories.data?.items?.map((c) => <button key={c._id} className={chip(filters.category === c.slug)} onClick={() => set('category', c.slug)}>{c.name}</button>)}
           </div>
         </div>
         <State {...list} loading={list.loading && !list.data} onRetry={list.reload} empty={list.data?.items.length === 0 && 'No projects match these filters.'}>

@@ -26,15 +26,15 @@ export default function Blog() {
       <Seo title="Journal" description="Notes on UGC advertising, creative strategy and video production." />
       <PageHead eyebrow="Journal" title="Notes from the studio" />
       <section className="wrap pb-24">
-        {browsing && featured.data?.items.length > 0 && <div className="mb-16 grid gap-8 md:grid-cols-4">{featured.data.items.map((b) => <Card key={b._id} post={b} large />)}</div>}
+        {browsing && featured.data?.items.length > 0 && <div className="mb-16 grid gap-8 md:grid-cols-4">{featured.data.items?.map((b) => <Card key={b._id} post={b} large />)}</div>}
         <div className="mb-10 grid gap-3 sm:grid-cols-[2fr_1fr]">
           <input type="search" className="input" aria-label="Search articles" placeholder="Search articles" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
           <select className="input" aria-label="Category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
-            <option value="">All categories</option>{categories.data?.items.map((c) => <option key={c._id} value={c.slug}>{c.name}</option>)}
+            <option value="">All categories</option>{categories.data?.items?.map((c) => <option key={c._id} value={c.slug}>{c.name}</option>)}
           </select>
         </div>
         <State {...list} loading={list.loading && !list.data} onRetry={list.reload} empty={list.data?.items.length === 0 && 'No articles found.'}>
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">{list.data?.items.map((b) => <Card key={b._id} post={b} />)}</div>
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">{list.data?.items?.map((b) => <Card key={b._id} post={b} />)}</div>
           {list.data?.pages > 1 && <div className="mt-12 flex items-center justify-center gap-4"><button className="btn-ghost" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span className="text-sm">{page} / {list.data.pages}</span><button className="btn-ghost" disabled={page >= list.data.pages} onClick={() => setPage(page + 1)}>Next</button></div>}
         </State>
       </section>

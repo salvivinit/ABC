@@ -7,7 +7,7 @@ export default function Faq() {
     : (list.data?.items || []).reduce((a, f) => ({ ...a, [f.category]: [...(a[f.category] || []), f] }), {});
   return (
     <>
-      <Seo title="FAQ" jsonLd={list.data && { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: list.data.items.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) }} />
+      <Seo title="FAQ" jsonLd={list.data && { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: list.data.items?.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) }} />
       <PageHead eyebrow="FAQ" title="Questions, answered" />
       <div className="wrap">
         <State {...list} onRetry={list.reload} empty={list.data?.items.length === 0 && 'No questions published yet.'}>

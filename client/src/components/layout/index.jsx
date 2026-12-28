@@ -116,7 +116,7 @@ export function Footer() {
           </Column>
         </nav>
         <Column title="Services">
-          {services.data?.items.map((s) => <li key={s._id}><Link to={`/services/${s.slug}`} className={footLink}>{s.title}</Link></li>)}
+          {services.data?.items?.map((s) => <li key={s._id}><Link to={`/services/${s.slug}`} className={footLink}>{s.title}</Link></li>)}
         </Column>
         <Column title="Get in touch">
           {c.email && <li><a href={`mailto:${c.email}`} className="break-all transition hover:text-accent">{c.email}</a></li>}

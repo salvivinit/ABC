@@ -43,7 +43,7 @@ export default function Videos() {
       <input type="search" className="input mb-4 max-w-sm" aria-label="Search videos" placeholder="Search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
       <State {...list} loading={list.loading && !list.data} onRetry={list.reload} empty={list.data?.items.length === 0 && 'No videos yet.'}>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {list.data?.items.map((v) => (
+          {list.data?.items?.map((v) => (
             <li key={v._id} className="card overflow-hidden text-sm">
               {v.thumbnail ? <img src={v.thumbnail} alt="" className="aspect-video w-full object-cover" /> : <div className="aspect-video bg-line" />}
               <div className="space-y-2 p-4">

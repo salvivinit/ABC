@@ -14,7 +14,7 @@ export default function Services() {
       <section className="wrap">
         <State {...list} onRetry={list.reload} empty={list.data?.items.length === 0 && 'No services published yet.'}>
           <div className="grid gap-10 md:grid-cols-2">
-            {list.data?.items.map((s) => (
+            {list.data?.items?.map((s) => (
               <Reveal key={s._id}>
                 <Link to={`/services/${s.slug}`} className="group block">
                   {s.banner && <Picture src={s.banner} alt="" className="mb-4 aspect-video w-full rounded-2xl" />}

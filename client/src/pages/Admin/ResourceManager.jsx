@@ -77,7 +77,7 @@ export default function ResourceManager({ name, config }) {
       <input type="search" className="input mb-4 max-w-sm" aria-label="Search" placeholder="Search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
       <State {...list} loading={list.loading && !list.data} onRetry={list.reload} empty={list.data?.items.length === 0 && 'Nothing here yet.'}>
         <ul className="card divide-y divide-line">
-          {list.data?.items.map((item) => (
+          {list.data?.items?.map((item) => (
             <li key={item._id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
               <b className="min-w-40 flex-1">{cell(item, config.columns[0])}</b>
               {config.columns.slice(1).map((c) => <span key={c} className="text-muted">{cell(item, c)}</span>)}

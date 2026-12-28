@@ -33,7 +33,7 @@ export default function Inquiries() {
       </div>
       <State {...list} loading={list.loading && !list.data} onRetry={list.reload} empty={list.data?.items.length === 0 && 'No inquiries found.'}>
         <ul className="card divide-y divide-line">
-          {list.data?.items.map((i) => (
+          {list.data?.items?.map((i) => (
             <li key={i._id}><button className="flex w-full flex-wrap gap-3 p-4 text-left text-sm" onClick={() => setItem(i)}>
               <b className="min-w-40 flex-1">{i.fullName}</b><span className="text-muted">{i.email}</span><span>{i.status}</span><span className="text-muted">{date(i.createdAt)}</span>
             </button></li>

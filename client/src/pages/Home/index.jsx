@@ -58,7 +58,7 @@ export default function Home() {
       <section className="wrap section">
         <Title eyebrow="Services">What we make</Title>
         <ul className="border-t border-line">
-          {services.data?.items.map((s) => (
+          {services.data?.items?.map((s) => (
             <li key={s._id} className="border-b border-line">
               <Link to={`/services/${s.slug}`} className="group grid gap-2 py-6 transition hover:pl-3 md:grid-cols-2">
                 <span className="font-display text-2xl group-hover:text-accent">{s.title}</span><span className="text-muted">{s.summary}</span>
@@ -83,7 +83,7 @@ export default function Home() {
       <section className="wrap section">
         <Title eyebrow="Clients">What clients say</Title>
         <div className="grid gap-6 md:grid-cols-3">
-          {testimonials.data.items.map((t) => (
+          {testimonials.data.items?.map((t) => (
             <figure key={t._id} className="card p-7">
               <blockquote className="font-display text-xl">“{t.content}”</blockquote>
               <figcaption className="mt-6 flex items-center gap-3">
